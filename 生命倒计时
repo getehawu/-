@@ -1,0 +1,273 @@
+cat > /root/life.html << 'PART1'
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>生命倒计时</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0d0d0d;
+  color: #e0e0e0;
+  font-family: 'Courier New', monospace;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+.title {
+  font-size: 1rem;
+  letter-spacing: 0.5em;
+  color: #555;
+  margin-bottom: 40px;
+  font-family: sans-serif;
+}
+.clock-wrap { margin-bottom: 44px; }
+#clockSvg { filter: drop-shadow(0 0 12px #ffffff18); }
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(360px, 92vw);
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid #222;
+  padding-bottom: 14px;
+  gap: 10px;
+}
+.row-label {
+  font-size: 1rem;
+  letter-spacing: 0.2em;
+  color: #444;
+  font-family: sans-serif;
+  white-space: nowrap;
+}
+.row-num {
+  font-size: 3.2rem;
+  font-weight: bold;
+  color: #e0e0e0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.sep {
+  font-size: 2rem;
+  color: #333;
+  font-weight: bold;
+  align-self: center;
+  margin: 0 2px;
+}
+.row-pair {
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+}
+.total-wrap {
+  margin-top: 28px;
+  width: min(360px, 92vw);
+  border-top: 1px solid #222;
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.total-label {
+  font-size: 0.85rem;
+  letter-spacing: 0.3em;
+  color: #333;
+  font-family: sans-serif;
+}
+.total-num {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #c06060;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+.sync {
+  margin-top: 36px;
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: #2a2a2a;
+  font-family: sans-serif;
+}
+.sync.ok { color: #2a5a2a; }
+</style>
+</head>
+<body>
+<div class="title">生 命 倒 计 时</div>
+
+<div class="clock-wrap">
+<svg id="clockSvg" width="220" height="220" viewBox="0 0 220 220">
+  <circle cx="110" cy="110" r="106" fill="#111" stroke="#2a2a2a" stroke-width="2"/>
+  <g id="ticks"></g>
+  <g id="nums"></g>
+  <line id="hHand" x1="110" y1="110" x2="110" y2="54"
+    stroke="#e0e0e0" stroke-width="5" stroke-linecap="round"/>
+  <line id="mHand" x1="110" y1="110" x2="110" y2="36"
+    stroke="#aaa" stroke-width="3" stroke-linecap="round"/>
+  <line id="sHand" x1="110" y1="124" x2="110" y2="28"
+    stroke="#c06060" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="110" cy="110" r="5" fill="#e0e0e0"/>
+  <circle cx="110" cy="110" r="2.5" fill="#0d0d0d"/>
+</svg>
+</div>
+
+<div class="blocks">
+  <!-- 第一行：年 / 月 -->
+  <div class="row">
+    <span class="row-label">年 / 月</span>
+    <div class="row-pair">
+      <span class="row-num" id="dY">--</span>
+      <span class="sep">/</span>
+      <span class="row-num" id="dMo">--</span>
+    </div>
+  </div>
+  <!-- 第二行：日 / 时 -->
+  <div class="row">
+    <span class="row-label">日 / 时</span>
+    <div class="row-pair">
+      <span class="row-num" id="dD">--</span>
+      <span class="sep">/</span>
+      <span class="row-num" id="dH">--</span>
+    </div>
+  </div>
+  <!-- 第三行：分 / 秒 -->
+  <div class="row">
+    <span class="row-label">分 / 秒</span>
+    <div class="row-pair">
+      <span class="row-num" id="dMin">--</span>
+      <span class="sep">/</span>
+      <span class="row-num" id="dSec">--</span>
+    </div>
+  </div>
+</div>
+
+<div class="total-wrap">
+  <div class="total-label">总剩余秒数</div>
+  <div class="total-num" id="totalSec">--</div>
+</div>
+
+<div class="sync" id="sync">正在同步时间...</div>
+PART1
+echo "第一段 ✓"
+cat >> /root/life.html << 'PART2'
+<script>
+(function(){
+  const cx=110, cy=110;
+  const g = document.getElementById('ticks');
+  const ng = document.getElementById('nums');
+  for(let i=0;i<60;i++){
+    const big = i%5===0;
+    const r1 = big?90:96, r2=102;
+    const rad=(i*6-90)*Math.PI/180;
+    const x1=cx+r1*Math.cos(rad), y1=cy+r1*Math.sin(rad);
+    const x2=cx+r2*Math.cos(rad), y2=cy+r2*Math.sin(rad);
+    const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1',x1); ln.setAttribute('y1',y1);
+    ln.setAttribute('x2',x2); ln.setAttribute('y2',y2);
+    ln.setAttribute('stroke',big?'#666':'#2a2a2a');
+    ln.setAttribute('stroke-width',big?'2':'1');
+    g.appendChild(ln);
+    if(big){
+      const hr = i/5===0?12:i/5;
+      const nr=78;
+      const tx=cx+nr*Math.cos(rad), ty=cy+nr*Math.sin(rad);
+      const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+      t.setAttribute('x',tx); t.setAttribute('y',ty);
+      t.setAttribute('text-anchor','middle');
+      t.setAttribute('dominant-baseline','central');
+      t.setAttribute('fill','#555');
+      t.setAttribute('font-size','13');
+      t.setAttribute('font-family','Arial,sans-serif');
+      t.textContent=hr;
+      ng.appendChild(t);
+    }
+  }
+})();
+
+const END = new Date('2062-06-09T00:00:00');
+let offset = 0;
+
+async function sync(){
+  try{
+    const t0=Date.now();
+    const r=await fetch('https://worldtimeapi.org/api/ip',{cache:'no-store'});
+    const d=await r.json();
+    offset=d.unixtime*1000-Math.round((t0+Date.now())/2);
+    document.getElementById('sync').textContent='时间已同步 ✓';
+    document.getElementById('sync').className='sync ok';
+  }catch(e){
+    try{
+      const t0=Date.now();
+      const r=await fetch('https://timeapi.io/api/time/current/zone?timeZone=UTC',{cache:'no-store'});
+      const d=await r.json();
+      offset=new Date(d.dateTime).getTime()-Math.round((t0+Date.now())/2);
+      document.getElementById('sync').textContent='时间已同步 ✓';
+      document.getElementById('sync').className='sync ok';
+    }catch(e2){
+      document.getElementById('sync').textContent='使用本地时间';
+    }
+  }
+}
+
+function now(){ return new Date(Date.now()+offset); }
+
+function handRotate(id,deg){
+  document.getElementById(id).setAttribute('transform',`rotate(${deg},110,110)`);
+}
+
+function tick(){
+  const n=now();
+  const h=n.getHours()%12, m=n.getMinutes(), s=n.getSeconds();
+  handRotate('hHand', h*30+m*0.5+s*0.00833);
+  handRotate('mHand', m*6+s*0.1);
+  handRotate('sHand', s*6);
+
+  const diff=END-n;
+  if(diff<=0){
+    ['dY','dMo','dD','dH','dMin','dSec'].forEach(id=>
+      document.getElementById(id).textContent='0');
+    document.getElementById('totalSec').textContent='0';
+    return;
+  }
+
+  document.getElementById('totalSec').textContent=
+    Math.floor(diff/1000).toLocaleString('zh-CN');
+
+  let y=END.getFullYear()-n.getFullYear();
+  let mo=END.getMonth()-n.getMonth();
+  let d=END.getDate()-n.getDate();
+  let hh=END.getHours()-n.getHours();
+  let min=END.getMinutes()-n.getMinutes();
+  let sec=END.getSeconds()-n.getSeconds();
+
+  if(sec<0){sec+=60;min--;}
+  if(min<0){min+=60;hh--;}
+  if(hh<0){hh+=24;d--;}
+  if(d<0){d+=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();mo--;}
+  if(mo<0){mo+=12;y--;}
+
+  document.getElementById('dY').textContent  = y;
+  document.getElementById('dMo').textContent = mo;
+  document.getElementById('dD').textContent  = d;
+  document.getElementById('dH').textContent  = hh;
+  document.getElementById('dMin').textContent= String(min).padStart(2,'0');
+  document.getElementById('dSec').textContent= String(sec).padStart(2,'0');
+}
+
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) sync(); });
+setInterval(sync,6*3600*1000);
+setInterval(tick,1000);
+sync().then(tick);
+</script>
+</body>
+</html>
+PART2
+echo "完成 ✓"
